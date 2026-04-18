@@ -6,6 +6,21 @@ export default {
   ],
   theme: {
     extend: {
+      colors: {
+        background: "#0F1115",
+        surface: "#1A1D24",
+        "surface-light": "#252932",
+        primary: "#6366f1", // Indigo 500
+        "primary-hover": "#4f46e5", // Indigo 600
+        accent: "#10b981", // Emerald 500
+        "text-main": "#f8fafc",
+        "text-muted": "#94a3b8",
+        glass: "rgba(255, 255, 255, 0.03)",
+        "glass-border": "rgba(255, 255, 255, 0.08)",
+      },
+      fontFamily: {
+        sans: ['Inter', 'sans-serif'],
+      },
       animation: {
         blob: "blob 7s infinite",
       },
