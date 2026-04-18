@@ -6,6 +6,7 @@ import { Thread, ThreadSchema } from './schemas/thread.schema';
 import { Comment, CommentSchema } from './schemas/comment.schema';
 import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../users/users.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { UsersModule } from '../users/users.module';
     ]),
     AuthModule,
     UsersModule,
+    NotificationsModule,
   ],
   controllers: [ForumController],
   providers: [ForumService],

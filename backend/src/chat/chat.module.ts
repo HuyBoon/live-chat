@@ -7,6 +7,7 @@ import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../users/users.module';
 import { Conversation, ConversationSchema } from './schemas/conversation.schema';
 import { Message, MessageSchema } from './schemas/message.schema';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { Message, MessageSchema } from './schemas/message.schema';
     ]),
     AuthModule,
     UsersModule,
+    NotificationsModule,
   ],
   controllers: [ChatController],
   providers: [ChatGateway, ChatService],

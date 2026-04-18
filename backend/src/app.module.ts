@@ -12,6 +12,8 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { ChatModule } from './chat/chat.module';
 import { ForumModule } from './forum/forum.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import configuration from './config/configuration';
 
 @Module({
@@ -36,6 +38,8 @@ import configuration from './config/configuration';
     UsersModule,
     ChatModule,
     ForumModule,
+    NotificationsModule,
+    EventEmitterModule.forRoot(),
     ThrottlerModule.forRoot([{
       ttl: 60000,
       limit: 100,

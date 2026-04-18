@@ -1,15 +1,17 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { Send, Loader2 } from 'lucide-react';
+import { Send, Loader2, ChevronLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { chatService } from '../services/chat.service';
+import { useNavigate } from 'react-router-dom';
 import type { Message } from '../types/chat.types';
 
 export function ChatRoom() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { socket, joinRoom, leaveRoom, sendMessage, sendTyping, markSeen } = useSocket();
+  const navigate = useNavigate();
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
@@ -130,7 +132,13 @@ export function ChatRoom() {
   return (
     <div className="flex-1 flex flex-col w-full h-full">
       {/* Header Info */}
-      <div className="h-16 border-b border-glass-border bg-surface/50 backdrop-blur px-6 flex items-center">
+      <div className="h-16 border-b border-glass-border bg-surface/50 backdrop-blur px-4 md:px-6 flex items-center gap-2">
+        <button 
+          onClick={() => navigate('/chat')}
+          className="md:hidden p-2 text-text-muted hover:text-text-main hover:bg-surface-light rounded-lg transition-colors"
+        >
+          <ChevronLeft size={20} />
+        </button>
         <h3 className="font-semibold text-text-main">Room Chat</h3>
       </div>
 

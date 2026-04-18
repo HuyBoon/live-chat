@@ -10,7 +10,7 @@ import type { User } from '../types/auth.types';
 
 export function ChatLayout() {
   const { user } = useAuth();
-  const { onlineUsers } = useSocket();
+  const { onlineUsers, socket } = useSocket();
   const navigate = useNavigate();
   const { id: activeConversationId } = useParams();
 
@@ -31,6 +31,36 @@ export function ChatLayout() {
       console.error('Failed to load conversations', err);
     }
   };
+
+  useEffect(() => {
+    if (!socket) return;
+
+    socket.on('receive_message', (message: any) => {
+      setConversations(prev => {
+        const index = prev.findIndex(c => c._id === message.conversationId);
+        if (index !== -1) {
+          // Update existing conversation
+          const updated = [...prev];
+          updated[index] = {
+            ...updated[index],
+            lastMessage: message,
+            updatedAt: message.createdAt
+          };
+          // Move to top
+          const conv = updated.splice(index, 1)[0];
+          return [conv, ...updated];
+        } else {
+          // If it's a new conversation we don't have yet, reload all
+          loadConversations();
+          return prev;
+        }
+      });
+    });
+
+    return () => {
+      socket.off('receive_message');
+    };
+  }, [socket]);
 
   const handleSearch = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const query = e.target.value;
@@ -71,7 +101,7 @@ export function ChatLayout() {
   return (
     <div className="flex h-full w-full bg-background overflow-hidden selection:bg-primary/30">
       {/* Left Sidebar */}
-      <aside className="w-80 flex-shrink-0 border-r border-glass-border bg-surface flex flex-col z-20 transition-all relative">
+      <aside className={`w-full md:w-80 flex-shrink-0 border-r border-glass-border bg-surface flex flex-col z-20 transition-all relative ${activeConversationId ? 'hidden md:flex' : 'flex'}`}>
         <div className="h-16 px-4 flex items-center justify-between border-b border-glass-border shadow-sm">
           <h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent flex gap-2 items-center">
             <MessageSquare size={20} className="text-primary"/> HB-Chat

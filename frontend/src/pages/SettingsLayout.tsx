@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Camera, User, Info, CheckCircle, Loader2 } from 'lucide-react';
+import { Camera, User, Info, CheckCircle, Loader2, Settings } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import { profileService } from '../services/profile.service';
 import { Button } from '../components/ui/Button';
 
 export function SettingsLayout() {
   const { user, updateUser } = useAuth(); // We don't have a dedicated "refresh user" in context yet, but can update state
+  const { pushPermission, requestPushPermission } = useNotifications();
   const [bio, setBio] = useState(user?.bio || '');
   const [status, setStatus] = useState(user?.status || 'online');
   const [isUpdating, setIsUpdating] = useState(false);
@@ -141,7 +143,43 @@ export function SettingsLayout() {
               </div>
             </form>
           </section>
+
+          {/* Notifications Section */}
+          <section className="bg-surface border border-glass-border rounded-3xl p-8 shadow-xl">
+            <h2 className="text-xl font-bold text-text-main mb-2 flex items-center gap-2">
+              <span className="w-8 h-8 bg-primary/20 rounded-lg flex items-center justify-center text-primary">
+                <Settings size={18} />
+              </span>
+              System Notifications
+            </h2>
+            <p className="text-sm text-text-muted mb-6">
+              Get notified when someone upvotes your thread or replies to your messages, even when you're in another tab.
+            </p>
+
+            <div className="flex items-center justify-between p-4 bg-background border border-glass-border rounded-2xl">
+              <div>
+                <p className="text-sm font-semibold text-text-main">Browser Push Notifications</p>
+                <p className="text-xs text-text-muted mt-0.5">
+                  {pushPermission === 'granted' ? 'Enabled for this device' : 
+                   pushPermission === 'denied' ? 'Blocked by browser settings' : 'Enable for real-time alerts'}
+                </p>
+              </div>
+              
+              {pushPermission === 'default' ? (
+                <Button variant="outline" size="sm" onClick={requestPushPermission}>
+                  Enable Desktop
+                </Button>
+              ) : pushPermission === 'granted' ? (
+                <div className="flex items-center gap-2 text-green-500 font-bold text-xs">
+                  <CheckCircle size={16} /> ACTIVE
+                </div>
+              ) : (
+                <div className="text-xs text-red-400 font-medium">DISABLED</div>
+              )}
+            </div>
+          </section>
         </div>
+
       </div>
     </div>
   );

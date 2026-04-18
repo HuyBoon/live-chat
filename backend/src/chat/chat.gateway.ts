@@ -12,6 +12,8 @@ import { UseGuards } from '@nestjs/common';
 import { ChatService } from './chat.service';
 import { UsersService } from '../users/users.service';
 import { WsJwtGuard } from '../common/guards/ws-jwt.guard';
+import { OnEvent } from '@nestjs/event-emitter';
+import type { NotificationDocument } from '../notifications/schemas/notification.schema';
 
 @WebSocketGateway({ cors: { origin: '*' } })
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
@@ -111,5 +113,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       userId,
       conversationId: data.conversationId,
     });
+  }
+
+  @OnEvent('notification.created')
+  handleNotificationCreated(payload: NotificationDocument) {
+    this.server.to(`user_${payload.recipient.toString()}`).emit('notification', payload);
   }
 }

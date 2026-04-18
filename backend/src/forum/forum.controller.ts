@@ -40,7 +40,7 @@ export class ForumController {
   }
 
   @Post('threads/:id/upvote')
-  async upvoteThread(@Param('id') threadId: string) {
-    return this.forumService.upvoteThread(threadId);
+  async upvote(@Param('id') id: string, @Request() req) {
+    return this.forumService.upvoteThread(id, req.user.userId);
   }
 }

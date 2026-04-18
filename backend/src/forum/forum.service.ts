@@ -3,12 +3,15 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Thread, ThreadDocument } from './schemas/thread.schema';
 import { Comment, CommentDocument } from './schemas/comment.schema';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/schemas/notification.schema';
 
 @Injectable()
 export class ForumService {
   constructor(
     @InjectModel(Thread.name) private threadModel: Model<ThreadDocument>,
     @InjectModel(Comment.name) private commentModel: Model<CommentDocument>,
+    private notificationsService: NotificationsService,
   ) {}
 
   async createThread(authorId: string, title: string, content: string, tags?: string[]) {
@@ -43,7 +46,23 @@ export class ForumService {
       author: new Types.ObjectId(authorId),
       content,
     });
-    return (await comment.save()).populate('author', 'username');
+    const savedComment = await comment.save();
+    const populated = await savedComment.populate('author', 'username');
+    
+    // Notify thread author
+    const thread = await this.threadModel.findById(threadId);
+    if (thread && thread.author.toString() !== authorId) {
+      await this.notificationsService.create({
+        recipient: thread.author.toString(),
+        sender: authorId,
+        type: NotificationType.COMMENT,
+        title: 'New Comment',
+        message: `${(populated.author as any).username} replied to your thread: "${thread.title}"`,
+        linkData: { type: 'forum', id: threadId },
+      });
+    }
+
+    return populated;
   }
 
   async getCommentsForThread(threadId: string) {
@@ -54,7 +73,20 @@ export class ForumService {
       .exec();
   }
 
-  async upvoteThread(threadId: string) {
-    return this.threadModel.findByIdAndUpdate(threadId, { $inc: { upvotes: 1 } }, { returnDocument: 'after' }).exec();
+  async upvoteThread(threadId: string, voterId: string) {
+    const thread = await this.threadModel.findByIdAndUpdate(threadId, { $inc: { upvotes: 1 } }, { returnDocument: 'after' }).exec();
+    
+    if (thread && thread.author.toString() !== voterId) {
+      await this.notificationsService.create({
+        recipient: thread.author.toString(),
+        sender: voterId,
+        type: NotificationType.UPVOTE,
+        title: 'Thread Upvoted',
+        message: `Someone upvoted your thread: "${thread.title}"`,
+        linkData: { type: 'forum', id: threadId },
+      });
+    }
+    
+    return thread;
   }
 }
