@@ -9,6 +9,7 @@ import { CommonModule } from './common/common.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { ChatModule } from './chat/chat.module';
+import { ForumModule } from './forum/forum.module';
 import configuration from './config/configuration';
 
 @Module({
@@ -28,6 +29,7 @@ import configuration from './config/configuration';
     AuthModule,
     UsersModule,
     ChatModule,
+    ForumModule,
     ThrottlerModule.forRoot([{
       ttl: 60000,
       limit: 100,

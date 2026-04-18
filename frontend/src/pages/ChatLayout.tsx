@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useNavigate, Link, useParams } from 'react-router-dom';
-import { LogOut, Search, UserPlus, MessageSquare } from 'lucide-react';
+import { Search, UserPlus, MessageSquare } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { chatService } from '../services/chat.service';
@@ -9,8 +9,8 @@ import type { Conversation } from '../types/chat.types';
 import type { User } from '../types/auth.types';
 
 export function ChatLayout() {
-  const { user, logout } = useAuth();
-  const { isConnected, onlineUsers } = useSocket();
+  const { user } = useAuth();
+  const { onlineUsers } = useSocket();
   const navigate = useNavigate();
   const { id: activeConversationId } = useParams();
 
@@ -54,16 +54,13 @@ export function ChatLayout() {
       setSearchQuery('');
       setSearchResults([]);
       await loadConversations();
-      navigate(`/${conv._id}`);
+      navigate(`/chat/${conv._id}`);
     } catch (err) {
       console.error('Failed to start conversation', err);
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+
 
   const formatTime = (isoString?: string) => {
     if (!isoString) return '';
@@ -72,7 +69,7 @@ export function ChatLayout() {
   };
 
   return (
-    <div className="flex h-screen w-full bg-background overflow-hidden selection:bg-primary/30">
+    <div className="flex h-full w-full bg-background overflow-hidden selection:bg-primary/30">
       {/* Left Sidebar */}
       <aside className="w-80 flex-shrink-0 border-r border-glass-border bg-surface flex flex-col z-20 transition-all relative">
         <div className="h-16 px-4 flex items-center justify-between border-b border-glass-border shadow-sm">
@@ -137,7 +134,7 @@ export function ChatLayout() {
               return (
                 <Link 
                   key={conv._id} 
-                  to={`/${conv._id}`}
+                  to={`/chat/${conv._id}`}
                   className={`flex items-center gap-3 p-3 rounded-2xl transition-colors cursor-pointer group ${isActive ? 'bg-primary/10 border border-primary/20' : 'hover:bg-surface-light border border-transparent'}`}
                 >
                   <div className="relative">
@@ -167,29 +164,6 @@ export function ChatLayout() {
           )}
         </div>
 
-        {/* User Footer Context */}
-        <div className="p-4 border-t border-glass-border bg-surface-light/50 backdrop-blur flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-accent flex items-center justify-center font-bold text-sm text-white shadow-lg">
-                {user?.username.substring(0, 2).toUpperCase()}
-              </div>
-              <div className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-surface ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} title={isConnected ? 'Connected' : 'Disconnected'} />
-            </div>
-            <div className="flex-1 overflow-hidden min-w-0">
-              <p className="text-sm font-medium text-text-main truncate">{user?.username}</p>
-              <p className="text-xs text-text-muted truncate">{user?.email}</p>
-            </div>
-          </div>
-          
-          <button 
-            onClick={handleLogout}
-            className="p-2 text-text-muted hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
-            title="Log out"
-          >
-            <LogOut size={18} />
-          </button>
-        </div>
       </aside>
 
       {/* Main Chat Canvas */}
