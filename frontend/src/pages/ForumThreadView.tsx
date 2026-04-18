@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Send, Heart, Loader2 } from 'lucide-react';
 import { forumService } from '../services/forum.service';
+import { chatService } from '../services/chat.service';
+import { UserProfileModal } from '../components/UserProfileModal';
 import type { Thread, Comment } from '../types/forum.types';
 import { Button } from '../components/ui/Button';
 
@@ -11,6 +13,8 @@ export function ForumThreadView() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (id) {
@@ -55,6 +59,16 @@ export function ForumThreadView() {
       console.error(err);
     }
   };
+  
+  const handleStartChat = async (userId: string) => {
+    try {
+      const conv = await chatService.createConversation(userId);
+      setSelectedUserId(null);
+      navigate(`/chat/${conv._id}`);
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const formatDate = (iso: string) => {
     return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -81,9 +95,16 @@ export function ForumThreadView() {
             <Heart size={120} className="opacity-10 transform translate-x-4 -translate-y-4" />
           </div>
           <div className="flex items-center gap-4 mb-6">
-             <div className="flex items-center gap-3 bg-surface-dark border border-glass-border px-4 py-2 rounded-full text-sm font-semibold">
-               <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-primary to-accent flex items-center justify-center text-white text-xs">
-                 {thread.author?.username?.substring(0, 2).toUpperCase() || '??'}
+             <div 
+               className="flex items-center gap-3 bg-surface-dark border border-glass-border px-4 py-2 rounded-full text-sm font-semibold cursor-pointer hover:border-primary transition-all"
+               onClick={() => thread.author?._id && setSelectedUserId(thread.author._id)}
+             >
+               <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-primary to-accent flex items-center justify-center text-white text-xs overflow-hidden">
+                 {thread.author?.avatar ? (
+                   <img src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${thread.author.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                 ) : (
+                   thread.author?.username?.substring(0, 2).toUpperCase() || '??'
+                 )}
                </div>
                <span className="text-text-main">{thread.author?.username || 'Unknown'}</span>
              </div>
@@ -107,9 +128,16 @@ export function ForumThreadView() {
             {comments.map((comment) => (
               <div key={comment._id} className="p-5 bg-surface-dark border border-glass-border rounded-2xl">
                  <div className="flex items-center justify-between mb-3">
-                   <div className="flex items-center gap-2 text-sm font-semibold text-text-main">
-                      <div className="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center text-[10px]">
-                        {comment.author?.username?.substring(0, 2).toUpperCase() || '??'}
+                    <div 
+                      className="flex items-center gap-2 text-sm font-semibold text-text-main cursor-pointer hover:text-primary transition-all"
+                      onClick={() => comment.author?._id && setSelectedUserId(comment.author._id)}
+                    >
+                      <div className="w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center text-[10px] overflow-hidden">
+                        {comment.author?.avatar ? (
+                          <img src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${comment.author.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                        ) : (
+                          comment.author?.username?.substring(0, 2).toUpperCase() || '??'
+                        )}
                       </div>
                       {comment.author?.username || 'Unknown'}
                    </div>
@@ -136,6 +164,14 @@ export function ForumThreadView() {
            </form>
         </div>
       </div>
+
+      {selectedUserId && (
+        <UserProfileModal 
+          userId={selectedUserId} 
+          onClose={() => setSelectedUserId(null)} 
+          onStartChat={handleStartChat}
+        />
+      )}
     </div>
   );
 }

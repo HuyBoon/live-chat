@@ -55,6 +55,6 @@ export class ForumService {
   }
 
   async upvoteThread(threadId: string) {
-    return this.threadModel.findByIdAndUpdate(threadId, { $inc: { upvotes: 1 } }, { new: true }).exec();
+    return this.threadModel.findByIdAndUpdate(threadId, { $inc: { upvotes: 1 } }, { returnDocument: 'after' }).exec();
   }
 }

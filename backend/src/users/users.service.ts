@@ -39,4 +39,16 @@ export class UsersService {
       .limit(10)
       .exec();
   }
+
+  async updateProfile(id: string, bio: string, statusMsg: string): Promise<UserDocument | null> {
+    return this.userModel.findByIdAndUpdate(id, { bio, status: statusMsg }, { returnDocument: 'after' }).select('-passwordHash').exec();
+  }
+
+  async updateAvatar(id: string, avatarUrl: string): Promise<UserDocument | null> {
+    return this.userModel.findByIdAndUpdate(id, { avatar: avatarUrl }, { returnDocument: 'after' }).select('-passwordHash').exec();
+  }
+
+  async getPublicProfile(id: string): Promise<UserDocument | null> {
+    return this.userModel.findById(id).select('-passwordHash -email').exec();
+  }
 }

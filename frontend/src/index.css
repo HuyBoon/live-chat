@@ -15,7 +15,32 @@
   .animation-delay-4000 {
     animation-delay: 4s;
   }
+  .bg-mesh {
+    background-color: hsla(240,15%,9%,1);
+    background-image:
+      radial-gradient(at 0% 0%, hsla(263,93%,56%,0.15) 0px, transparent 50%),
+      radial-gradient(at 50% 0%, hsla(187,92%,69%,0.1) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, hsla(263,93%,56%,0.15) 0px, transparent 50%);
+  }
+  .glass-glow {
+    @apply relative overflow-hidden;
+  }
+  .glass-glow::after {
+    content: '';
+    @apply absolute inset-0 opacity-0 transition-opacity duration-500;
+    background: radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), rgba(255,255,255,0.06), transparent 40%);
+  }
+  .glass-glow:hover::after {
+    @apply opacity-100;
+  }
 }
+
+@keyframes mesh {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
 
 /* Custom Scrollbar for Webkit */
 ::-webkit-scrollbar {

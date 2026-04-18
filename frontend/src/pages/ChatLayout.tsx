@@ -106,8 +106,12 @@ export function ChatLayout() {
                     onClick={() => startConversation(u._id)}
                     className="w-full text-left p-2 rounded-lg hover:bg-surface-light flex items-center gap-2"
                   >
-                    <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold uppercase">
-                      {u.username.substring(0, 2)}
+                    <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold uppercase overflow-hidden">
+                      {u.avatar ? (
+                        <img src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${u.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                      ) : (
+                        u.username.substring(0, 2)
+                      )}
                     </div>
                     <span className="text-sm font-medium text-text-main">{u.username}</span>
                   </button>
@@ -138,8 +142,12 @@ export function ChatLayout() {
                   className={`flex items-center gap-3 p-3 rounded-2xl transition-colors cursor-pointer group ${isActive ? 'bg-primary/10 border border-primary/20' : 'hover:bg-surface-light border border-transparent'}`}
                 >
                   <div className="relative">
-                    <div className="w-12 h-12 rounded-full bg-surface border border-glass-border flex items-center justify-center text-text-main font-bold uppercase">
-                      {displayName.substring(0, 2)}
+                    <div className="w-12 h-12 rounded-full bg-surface border border-glass-border flex items-center justify-center text-text-main font-bold uppercase overflow-hidden">
+                      {otherUser?.avatar ? (
+                        <img src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${otherUser.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                      ) : (
+                        displayName.substring(0, 2)
+                      )}
                     </div>
                     {isUserOnline && (
                       <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-surface rounded-full"></div>

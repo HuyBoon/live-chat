@@ -2,6 +2,9 @@ export interface User {
   _id: string;
   username: string;
   email: string;
+  bio?: string;
+  avatar?: string;
+  status?: string;
 }
 
 export interface AuthResponse {

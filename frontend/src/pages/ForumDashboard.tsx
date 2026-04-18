@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, MessageCircle, Heart, ArrowRight } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { forumService } from '../services/forum.service';
+import { UserProfileModal } from '../components/UserProfileModal';
+import { chatService } from '../services/chat.service';
 import type { Thread } from '../types/forum.types';
 import { Button } from '../components/ui/Button';
 
@@ -11,6 +13,8 @@ export function ForumDashboard() {
   const [isCreating, setIsCreating] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newContent, setNewContent] = useState('');
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     loadThreads();
@@ -45,6 +49,16 @@ export function ForumDashboard() {
       await forumService.upvoteThread(threadId);
       // Optimistic update
       setThreads(prev => prev.map(t => t._id === threadId ? { ...t, upvotes: t.upvotes + 1 } : t));
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleStartChat = async (userId: string) => {
+    try {
+      const conv = await chatService.createConversation(userId);
+      setSelectedUserId(null);
+      navigate(`/chat/${conv._id}`);
     } catch (err) {
       console.error(err);
     }
@@ -126,9 +140,19 @@ export function ForumDashboard() {
                   {thread.content}
                 </p>
                 <div className="flex items-center gap-4 text-xs font-semibold text-text-muted">
-                  <span className="flex items-center gap-2">
-                    <div className="w-5 h-5 bg-gradient-to-tr from-accent to-primary rounded-full text-white flex items-center justify-center text-[10px]">
-                      {thread.author?.username?.substring(0, 2).toUpperCase() || '??'}
+                  <span 
+                    className="flex items-center gap-2 hover:text-primary transition-all cursor-pointer z-10"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (thread.author?._id) setSelectedUserId(thread.author._id);
+                    }}
+                  >
+                    <div className="w-5 h-5 bg-gradient-to-tr from-accent to-primary rounded-full text-white flex items-center justify-center text-[10px] overflow-hidden shadow-sm shadow-primary/20">
+                      {thread.author?.avatar ? (
+                        <img src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${thread.author.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                      ) : (
+                        thread.author?.username?.substring(0, 2).toUpperCase() || '??'
+                      )}
                     </div>
                     {thread.author?.username || 'Unknown'}
                   </span>
@@ -143,6 +167,15 @@ export function ForumDashboard() {
           ))}
         </div>
       </div>
+
+      {selectedUserId && (
+        <UserProfileModal 
+          userId={selectedUserId} 
+          onClose={() => setSelectedUserId(null)} 
+          onStartChat={handleStartChat}
+        />
+      )}
     </div>
   );
 }
+

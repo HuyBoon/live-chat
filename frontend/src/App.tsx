@@ -5,6 +5,8 @@ import { ChatLayout } from './pages/ChatLayout';
 import { ChatRoom } from './pages/ChatRoom';
 import { ForumDashboard } from './pages/ForumDashboard';
 import { ForumThreadView } from './pages/ForumThreadView';
+import { SettingsLayout } from './pages/SettingsLayout';
+import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { useAuth } from './context/AuthContext';
 
@@ -18,6 +20,8 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<Home />} />
+
         {/* Auth Routes */}
         <Route element={isAuthenticated ? <Navigate to="/chat" replace /> : <AuthLayout />}>
           <Route path="/login" element={<Login />} />
@@ -26,9 +30,6 @@ function App() {
         {/* Global Authenticated Shell Layout */}
         <Route element={isAuthenticated ? <AppNavigationLayout /> : <Navigate to="/login" replace />}>
           
-          {/* Default Redirect */}
-          <Route path="/" element={<Navigate to="/chat" replace />} />
-
           {/* Chat Module Pipeline */}
           <Route path="/chat" element={<ChatLayout />}>
             <Route index element={
@@ -51,10 +52,13 @@ function App() {
             <Route path=":id" element={<ForumThreadView />} />
           </Route>
 
+          <Route path="/settings" element={<SettingsLayout />} />
+
         </Route>
       </Routes>
     </BrowserRouter>
   );
 }
+
 
 export default App;

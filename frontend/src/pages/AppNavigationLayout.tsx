@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { MessageSquare, Globe, LogOut } from 'lucide-react';
+import { MessageSquare, Globe, LogOut, Settings } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 
@@ -39,13 +39,25 @@ export function AppNavigationLayout() {
           >
             <Globe size={22} className="group-hover:scale-110 transition-transform"/>
           </NavLink>
+
+          <NavLink 
+            to="/settings" 
+            className={({ isActive }) => `w-12 h-12 rounded-2xl flex items-center justify-center transition-all group ${isActive ? 'bg-primary text-white shadow-lg shadow-primary/25' : 'bg-surface hover:bg-surface-light hover:rounded-xl text-text-muted hover:text-text-main'}`}
+            title="Settings"
+          >
+            <Settings size={22} className="group-hover:scale-110 transition-transform"/>
+          </NavLink>
         </div>
 
         {/* User Footprint & Logout */}
         <div className="flex flex-col items-center gap-4 w-full relative">
-          <div className="relative group cursor-pointer" title={user?.username}>
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-accent flex items-center justify-center font-bold text-sm text-white shadow-lg hover:ring-2 hover:ring-primary/50 transition-all">
-              {user?.username.substring(0, 2).toUpperCase()}
+          <div className="relative group cursor-pointer" onClick={() => navigate('/settings')} title={user?.username}>
+            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-primary to-accent flex items-center justify-center font-bold text-sm text-white shadow-lg hover:ring-2 hover:ring-primary/50 transition-all overflow-hidden">
+              {user?.avatar ? (
+                <img src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${user.avatar}`} alt="Me" className="w-full h-full object-cover" />
+              ) : (
+                user?.username.substring(0, 2).toUpperCase()
+              )}
             </div>
             <div className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-surface ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
           </div>

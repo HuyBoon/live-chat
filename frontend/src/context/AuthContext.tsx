@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import type { User, LoginCredentials, RegisterCredentials } from '../types/auth.types';
 import { authService } from '../services/auth.service';
+import api from '../lib/axios';
 
 interface AuthContextType {
   user: User | null;
@@ -9,6 +10,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (credentials: RegisterCredentials) => Promise<void>;
+  updateUser: (data: Partial<User>) => void;
   logout: () => void;
 }
 
@@ -24,6 +26,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const payload = JSON.parse(atob(token.split('.')[1]));
         setUser({ _id: payload.sub, username: payload.username, email: '' }); 
+        
+        // Fetch full profile info
+        api.get<User>('/users/me').then(res => {
+          setUser(res.data);
+        }).catch(() => {
+          logout();
+        });
       } catch (err) {
         console.error('Failed to parse token', err);
         logout();
@@ -52,6 +61,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('token');
   };
 
+  const updateUser = (data: Partial<User>) => {
+    setUser(prev => prev ? { ...prev, ...data } : null);
+  };
+
   return (
     <AuthContext.Provider value={{
       user,
@@ -60,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       login,
       register,
+      updateUser,
       logout
     }}>
       {children}

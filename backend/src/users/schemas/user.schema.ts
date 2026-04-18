@@ -19,6 +19,15 @@ export class User {
 
   @Prop({ default: null })
   lastSeen: Date;
+
+  @Prop({ default: '' })
+  bio: string;
+
+  @Prop({ default: '' })
+  avatar: string;
+
+  @Prop({ default: 'online' })
+  status: string;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

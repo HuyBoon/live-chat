@@ -62,7 +62,7 @@ export class ChatService {
     return this.messageModel.findByIdAndUpdate(
       messageId,
       { $addToSet: { seenBy: new Types.ObjectId(userId) } },
-      { new: true }
+      { returnDocument: 'after' }
     ).exec();
   }
 }
