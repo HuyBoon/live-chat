@@ -14,19 +14,21 @@ export class ForumService {
     private notificationsService: NotificationsService,
   ) {}
 
-  async createThread(authorId: string, title: string, content: string, tags?: string[]) {
+  async createThread(authorId: string, title: string, content: string, category: string = 'General', tags?: string[]) {
     const thread = new this.threadModel({
       author: new Types.ObjectId(authorId),
       title,
       content,
+      category,
       tags: tags || [],
     });
     return (await thread.save()).populate('author', 'username');
   }
 
-  async getThreads(limit: number = 20, skip: number = 0) {
+  async getThreads(category?: string, limit: number = 20, skip: number = 0) {
+    const filter = category ? { category } : {};
     return this.threadModel
-      .find()
+      .find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -88,5 +90,39 @@ export class ForumService {
     }
     
     return thread;
+  }
+
+  async updateThread(threadId: string, authorId: string, isAdmin: boolean, update: Partial<Thread>) {
+    const thread = await this.threadModel.findById(threadId);
+    if (!thread) throw new NotFoundException('Thread not found');
+    
+    if (thread.author.toString() !== authorId && !isAdmin) {
+      throw new Error('Unauthorized');
+    }
+
+    return this.threadModel.findByIdAndUpdate(threadId, update, { new: true }).exec();
+  }
+
+  async deleteThread(threadId: string, authorId: string, isAdmin: boolean) {
+    const thread = await this.threadModel.findById(threadId);
+    if (!thread) throw new NotFoundException('Thread not found');
+    
+    if (thread.author.toString() !== authorId && !isAdmin) {
+      throw new Error('Unauthorized');
+    }
+
+    await this.commentModel.deleteMany({ threadId: new Types.ObjectId(threadId) });
+    return this.threadModel.findByIdAndDelete(threadId).exec();
+  }
+
+  async deleteComment(commentId: string, authorId: string, isAdmin: boolean) {
+    const comment = await this.commentModel.findById(commentId);
+    if (!comment) throw new NotFoundException('Comment not found');
+    
+    if (comment.author.toString() !== authorId && !isAdmin) {
+      throw new Error('Unauthorized');
+    }
+
+    return this.commentModel.findByIdAndDelete(commentId).exec();
   }
 }

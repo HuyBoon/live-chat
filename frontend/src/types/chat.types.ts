@@ -16,5 +16,6 @@ export interface Conversation {
   isGroup: boolean;
   name?: string;
   lastMessage?: Message;
+  unreadCount?: number;
   updatedAt: string;
 }

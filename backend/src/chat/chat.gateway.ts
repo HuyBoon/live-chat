@@ -119,4 +119,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   handleNotificationCreated(payload: NotificationDocument) {
     this.server.to(`user_${payload.recipient.toString()}`).emit('notification', payload);
   }
+
+  @OnEvent('notification.allRead')
+  handleAllRead(payload: { userId: string }) {
+    this.server.to(`user_${payload.userId}`).emit('all_notifications_read');
+  }
 }

@@ -17,6 +17,9 @@ export class Thread {
   @Prop({ default: 0 })
   upvotes: number;
 
+  @Prop({ default: 'General' })
+  category: string;
+
   @Prop({ type: [String], default: [] })
   tags: string[];
 }

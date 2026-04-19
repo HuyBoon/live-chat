@@ -28,6 +28,9 @@ export class User {
 
   @Prop({ default: 'online' })
   status: string;
+
+  @Prop({ default: 'user' })
+  role: string;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

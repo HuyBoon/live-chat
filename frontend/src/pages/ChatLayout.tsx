@@ -7,6 +7,7 @@ import { chatService } from '../services/chat.service';
 import { usersService } from '../services/users.service';
 import type { Conversation } from '../types/chat.types';
 import type { User } from '../types/auth.types';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export function ChatLayout() {
   const { user } = useAuth();
@@ -26,11 +27,22 @@ export function ChatLayout() {
   const loadConversations = async () => {
     try {
       const data = await chatService.getConversations();
-      setConversations(data);
+      // Initialize unread counts to 0 if not provided by backend
+      const normalized = data.map((c: Conversation) => ({ ...c, unreadCount: c.unreadCount || 0 }));
+      setConversations(normalized);
     } catch (err) {
       console.error('Failed to load conversations', err);
     }
   };
+
+  // Clear unread count when switching chats
+  useEffect(() => {
+    if (activeConversationId) {
+      setConversations(prev => prev.map(c => 
+        c._id === activeConversationId ? { ...c, unreadCount: 0 } : c
+      ));
+    }
+  }, [activeConversationId]);
 
   useEffect(() => {
     if (!socket) return;
@@ -38,29 +50,38 @@ export function ChatLayout() {
     socket.on('receive_message', (message: any) => {
       setConversations(prev => {
         const index = prev.findIndex(c => c._id === message.conversationId);
+        const isActive = activeConversationId === message.conversationId;
+
         if (index !== -1) {
-          // Update existing conversation
           const updated = [...prev];
+          const target = updated[index];
+          
           updated[index] = {
-            ...updated[index],
+            ...target,
             lastMessage: message,
-            updatedAt: message.createdAt
+            updatedAt: message.createdAt,
+            // Increment unread if not the current active chat
+            unreadCount: !isActive ? (target.unreadCount || 0) + 1 : 0
           };
-          // Move to top
+          
           const conv = updated.splice(index, 1)[0];
           return [conv, ...updated];
         } else {
-          // If it's a new conversation we don't have yet, reload all
           loadConversations();
           return prev;
         }
       });
     });
 
+    socket.on('all_notifications_read', () => {
+      setConversations(prev => prev.map(c => ({ ...c, unreadCount: 0 })));
+    });
+
     return () => {
       socket.off('receive_message');
+      socket.off('all_notifications_read');
     };
-  }, [socket]);
+  }, [socket, activeConversationId]);
 
   const handleSearch = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const query = e.target.value;
@@ -89,8 +110,6 @@ export function ChatLayout() {
       console.error('Failed to start conversation', err);
     }
   };
-
-
 
   const formatTime = (isoString?: string) => {
     if (!isoString) return '';
@@ -159,46 +178,81 @@ export function ChatLayout() {
               <p className="text-xs mt-1">Search for a user to start chatting.</p>
             </div>
           ) : (
-            conversations.map((conv) => {
-              const otherUser = conv.participants.find(p => p._id !== user?._id);
-              const displayName = (conv.isGroup ? conv.name : otherUser?.username) || 'Unknown User';
-              const isUserOnline = otherUser ? onlineUsers.has(otherUser._id) : false;
-              const isActive = activeConversationId === conv._id;
+            <AnimatePresence>
+              {conversations.map((conv) => {
+                const otherUser = conv.participants.find(p => p._id !== user?._id);
+                const displayName = (conv.isGroup ? conv.name : otherUser?.username) || 'Unknown User';
+                const isUserOnline = otherUser ? onlineUsers.has(otherUser._id) : false;
+                const isActive = activeConversationId === conv._id;
+                const hasUnread = (conv.unreadCount || 0) > 0;
 
-              return (
-                <Link 
-                  key={conv._id} 
-                  to={`/chat/${conv._id}`}
-                  className={`flex items-center gap-3 p-3 rounded-2xl transition-colors cursor-pointer group ${isActive ? 'bg-primary/10 border border-primary/20' : 'hover:bg-surface-light border border-transparent'}`}
-                >
-                  <div className="relative">
-                    <div className="w-12 h-12 rounded-full bg-surface border border-glass-border flex items-center justify-center text-text-main font-bold uppercase overflow-hidden">
-                      {otherUser?.avatar ? (
-                        <img src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${otherUser.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
-                      ) : (
-                        displayName.substring(0, 2)
+                return (
+                  <motion.div
+                    key={conv._id}
+                    layout
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ 
+                      opacity: 1, 
+                      x: 0,
+                    }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    <Link 
+                      to={`/chat/${conv._id}`}
+                      className={`flex items-center gap-3 p-3 rounded-2xl transition-all cursor-pointer group relative overflow-hidden ${
+                        isActive 
+                          ? 'bg-primary/10 border border-primary/20 shadow-sm' 
+                          : hasUnread
+                            ? 'bg-accent/5 border border-accent/20'
+                            : 'hover:bg-surface-light border border-transparent'
+                      }`}
+                    >
+                      {/* Highlight Indicator */}
+                      {hasUnread && !isActive && (
+                        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-accent rounded-r-full shadow-[0_0_10px_rgba(var(--accent-rgb),0.5)]" />
                       )}
-                    </div>
-                    {isUserOnline && (
-                      <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-surface rounded-full"></div>
-                    )}
-                  </div>
-                  <div className="flex-1 overflow-hidden min-w-0">
-                    <div className="flex justify-between items-center mb-1">
-                      <h3 className={`text-sm font-semibold truncate ${isActive ? 'text-primary' : 'text-text-main'}`}>
-                        {displayName}
-                      </h3>
-                      <span className="text-xs text-text-muted flex-shrink-0">
-                        {formatTime(conv.lastMessage?.createdAt || conv.updatedAt)}
-                      </span>
-                    </div>
-                    <p className={`text-xs truncate transition-colors ${isActive ? 'text-text-main' : 'text-text-muted group-hover:text-text-main/80'}`}>
-                      {conv.lastMessage?.content || 'Started a conversation'}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })
+                      
+                      <div className="relative">
+                        <div className={`w-12 h-12 rounded-full bg-surface border flex items-center justify-center text-text-main font-bold uppercase overflow-hidden ${hasUnread ? 'border-accent/50 shadow-[0_0_8px_rgba(var(--accent-rgb),0.3)]' : 'border-glass-border'}`}>
+                          {otherUser?.avatar ? (
+                            <img src={`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${otherUser.avatar}`} alt="Avatar" className="w-full h-full object-cover" />
+                          ) : (
+                            displayName.substring(0, 2)
+                          )}
+                        </div>
+                        {isUserOnline && (
+                          <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-surface rounded-full"></div>
+                        )}
+                      </div>
+                      <div className="flex-1 overflow-hidden min-w-0">
+                        <div className="flex justify-between items-center mb-1">
+                          <h3 className={`text-sm truncate ${isActive ? 'text-primary font-bold' : hasUnread ? 'text-text-main font-bold' : 'text-text-main font-semibold'}`}>
+                            {displayName}
+                          </h3>
+                          <div className="flex flex-col items-end gap-1">
+                            <span className="text-[10px] text-text-muted flex-shrink-0">
+                              {formatTime(conv.lastMessage?.createdAt || conv.updatedAt)}
+                            </span>
+                            {hasUnread && !isActive && (
+                              <motion.span 
+                                initial={{ scale: 0.5, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                className="bg-accent text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow-lg shadow-accent/20"
+                              >
+                                {conv.unreadCount}
+                              </motion.span>
+                            )}
+                          </div>
+                        </div>
+                        <p className={`text-xs truncate transition-colors ${isActive ? 'text-text-main' : hasUnread ? 'text-text-main font-medium' : 'text-text-muted group-hover:text-text-main/80'}`}>
+                          {conv.lastMessage?.content || 'Started a conversation'}
+                        </p>
+                      </div>
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
           )}
         </div>
 

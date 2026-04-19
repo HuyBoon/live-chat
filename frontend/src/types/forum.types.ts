@@ -6,6 +6,7 @@ export interface Thread {
   content: string;
   author: User;
   upvotes: number;
+  category: string;
   tags: string[];
   createdAt: string;
 }

@@ -55,9 +55,11 @@ export class NotificationsService {
   }
 
   async markAllRead(userId: string) {
-    return this.notificationModel.updateMany(
+    const result = await this.notificationModel.updateMany(
       { recipient: new Types.ObjectId(userId), isRead: false },
       { isRead: true },
     );
+    this.eventEmitter.emit('notification.allRead', { userId });
+    return result;
   }
 }

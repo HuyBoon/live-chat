@@ -60,12 +60,27 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   }, [fetchNotifications]);
 
   const showNotification = useCallback((payload: Notification) => {
+    // Play Sound
+    const playSound = () => {
+      const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3');
+      audio.volume = 0.5;
+      audio.play().catch(e => console.log('Audio play failed:', e));
+    };
+
+    playSound();
+
     // In-app Toast
     toast.custom((t) => (
       <div
         className={`${
           t.visible ? 'animate-enter' : 'animate-leave'
-        } max-w-md w-full bg-surface/80 backdrop-blur-xl border border-glass-border shadow-2xl rounded-2xl pointer-events-auto flex ring-1 ring-black ring-opacity-5`}
+        } max-w-md w-full bg-surface/80 backdrop-blur-xl border border-glass-border shadow-2xl rounded-2xl pointer-events-auto flex ring-1 ring-black ring-opacity-5 cursor-pointer`}
+        onClick={() => {
+          if (payload.linkData) {
+            window.location.href = payload.linkData.type === 'forum' ? `/forum/${payload.linkData.id}` : `/chat/${payload.linkData.id}`;
+          }
+          toast.dismiss(t.id);
+        }}
       >
         <div className="flex-1 w-0 p-4">
           <div className="flex items-start">
@@ -88,7 +103,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         </div>
         <div className="flex border-l border-glass-border">
           <button
-            onClick={() => toast.dismiss(t.id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              toast.dismiss(t.id);
+            }}
             className="w-full border border-transparent rounded-none rounded-r-2xl p-4 flex items-center justify-center text-sm font-medium text-primary hover:text-primary-light focus:outline-none"
           >
             Close
@@ -105,6 +123,40 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       });
     }
   }, []);
+
+  // Tab Title Pulsing Logic
+  useEffect(() => {
+    if (unreadCount === 0) {
+      document.title = 'HB-Chat';
+      return;
+    }
+
+    let interval: any;
+    const originalTitle = 'HB-Chat';
+    const alertTitle = `(${unreadCount}) New Message!`;
+    
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        interval = setInterval(() => {
+          document.title = document.title === originalTitle ? alertTitle : originalTitle;
+        }, 1500);
+      } else {
+        clearInterval(interval);
+        document.title = originalTitle;
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    // Trigger immediately if already hidden
+    if (document.hidden) handleVisibilityChange();
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.title = originalTitle;
+    };
+  }, [unreadCount]);
 
   useEffect(() => {
     if (!socket) return;
