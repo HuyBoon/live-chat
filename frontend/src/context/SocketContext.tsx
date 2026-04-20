@@ -7,7 +7,7 @@ interface SocketContextType {
   socket: Socket | null;
   isConnected: boolean;
   onlineUsers: Set<string>;
-  sendMessage: (conversationId: string, content: string) => void;
+  sendMessage: (conversationId: string, content: string, attachments?: any[]) => void;
   sendTyping: (conversationId: string, isTyping: boolean) => void;
   markSeen: (conversationId: string, messageId: string) => void;
   joinRoom: (conversationId: string) => void;

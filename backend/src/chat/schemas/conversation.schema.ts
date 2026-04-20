@@ -16,6 +16,9 @@ export class Conversation {
 
   @Prop({ type: Types.ObjectId, ref: 'Message', default: null })
   lastMessage: Types.ObjectId;
+
+  @Prop({ type: Map, of: Number, default: {} })
+  unreadCounts: Map<string, number>;
 }
 
 export const ConversationSchema = SchemaFactory.createForClass(Conversation);

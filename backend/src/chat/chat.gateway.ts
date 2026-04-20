@@ -56,7 +56,12 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { conversationId: string },
   ) {
+    const userId = client.data.user.sub;
     client.join(data.conversationId);
+    
+    // Clear unread count persistently
+    await this.chatService.clearUnreadCount(data.conversationId, userId);
+    
     return { status: 'joined', conversationId: data.conversationId };
   }
 
@@ -121,7 +126,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @OnEvent('notification.allRead')
-  handleAllRead(payload: { userId: string }) {
+  async handleAllRead(payload: { userId: string }) {
+    await this.chatService.clearAllUserUnreadCounts(payload.userId);
     this.server.to(`user_${payload.userId}`).emit('all_notifications_read');
   }
 }

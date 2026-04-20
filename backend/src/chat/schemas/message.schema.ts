@@ -14,6 +14,17 @@ export class Message {
   @Prop({ required: true })
   content: string;
 
+  @Prop({
+    type: [{
+      url: String,
+      fileType: { type: String, enum: ['image', 'file'] },
+      name: String,
+      size: Number
+    }],
+    default: []
+  })
+  attachments: { url: string; fileType: 'image' | 'file'; name: string; size: number }[];
+
   @Prop({ type: [{ type: Types.ObjectId, ref: 'User' }], default: [] })
   seenBy: Types.ObjectId[];
 }

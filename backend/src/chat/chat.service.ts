@@ -27,24 +27,41 @@ export class ChatService {
     return conv.save();
   }
 
-  async saveMessage(senderId: string, conversationId: string, content: string) {
+  async saveMessage(senderId: string, conversationId: string, content: string, attachments: any[] = []) {
     const msg = new this.messageModel({
       senderId: new Types.ObjectId(senderId),
       conversationId: new Types.ObjectId(conversationId),
       content,
+      attachments,
       seenBy: [new Types.ObjectId(senderId)],
     });
+    
     const savedMsg = await msg.save();
     const populated = await savedMsg.populate('senderId', 'username email avatar');
 
-    // Update conversation lastMessage
-    const conv = await this.conversationModel.findByIdAndUpdate(conversationId, {
-      lastMessage: savedMsg._id,
-    }, { returnDocument: 'after' });
+    // Fetch conversation to get participants
+    const conv = await this.conversationModel.findById(conversationId);
+    if (!conv) throw new Error('Conversation not found');
+
+    const otherParticipants = conv.participants.filter(p => p.toString() !== senderId);
+    
+    // Update conversation lastMessage and increment unread counts for others
+    const updatedConv = await this.conversationModel.findByIdAndUpdate(
+      conversationId,
+      { 
+        $set: { lastMessage: savedMsg._id },
+        $inc: { 
+          ...otherParticipants.reduce((acc, pId) => ({ 
+            ...acc, 
+            [`unreadCounts.${pId.toString()}`]: 1 
+          }), {}) 
+        }
+      },
+      { returnDocument: 'after' }
+    );
 
     // Trigger notifications for participants
-    if (conv) {
-      const otherParticipants = conv.participants.filter(p => p.toString() !== senderId);
+    if (updatedConv) {
       for (const recipientId of otherParticipants) {
         await this.notificationsService.create({
           recipient: recipientId.toString(),
@@ -60,13 +77,30 @@ export class ChatService {
     return populated;
   }
 
+  async clearUnreadCount(conversationId: string, userId: string) {
+    return this.conversationModel.findByIdAndUpdate(
+      conversationId,
+      { $set: { [`unreadCounts.${userId}`]: 0 } },
+      { returnDocument: 'after' }
+    ).exec();
+  }
+
+  async clearAllUserUnreadCounts(userId: string) {
+    return this.conversationModel.updateMany(
+      { participants: new Types.ObjectId(userId) },
+      { $set: { [`unreadCounts.${userId}`]: 0 } }
+    ).exec();
+  }
+
   async getUserConversations(userId: string) {
-    return this.conversationModel
+    const conversations = await this.conversationModel
       .find({ participants: new Types.ObjectId(userId) })
       .populate('participants', 'username isOnline lastSeen')
       .populate('lastMessage')
       .sort({ updatedAt: -1 })
       .exec();
+    
+    return conversations;
   }
 
   async getMessages(conversationId: string, limit: number = 50) {

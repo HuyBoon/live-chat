@@ -5,6 +5,12 @@ export interface Message {
   senderId: User | string;
   conversationId: string;
   content: string;
+  attachments?: {
+    url: string;
+    fileType: 'image' | 'file';
+    name: string;
+    size: number;
+  }[];
   seenBy: string[];
   createdAt: string;
   updatedAt: string;
@@ -16,6 +22,6 @@ export interface Conversation {
   isGroup: boolean;
   name?: string;
   lastMessage?: Message;
-  unreadCount?: number;
+  unreadCounts?: { [userId: string]: number };
   updatedAt: string;
 }

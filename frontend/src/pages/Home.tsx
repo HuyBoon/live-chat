@@ -3,9 +3,12 @@ import { useRef } from 'react';
 import { NavLink } from 'react-router-dom';
 import { MessageSquare, Globe, Zap, Shield, ArrowRight, Code } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { useAuth } from '../context/AuthContext';
+import { Avatar } from '../components/ui/Avatar';
 
 export function Home() {
   const containerRef = useRef(null);
+  const { user, isAuthenticated } = useAuth();
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end start"]
@@ -29,12 +32,31 @@ export function Home() {
             <a href="#features" className="text-sm font-medium text-text-muted hover:text-text-main transition-colors">Features</a>
             <NavLink to="/forum" className="text-sm font-medium text-text-muted hover:text-text-main transition-colors">Community</NavLink>
             <div className="h-4 w-[1px] bg-glass-border" />
-            <NavLink to="/login">
-              <Button variant="ghost" className="text-sm">Sign In</Button>
-            </NavLink>
-            <NavLink to="/login">
-              <Button className="text-sm rounded-full px-6 shadow-lg shadow-primary/20">Get Started</Button>
-            </NavLink>
+            
+            {isAuthenticated ? (
+              <>
+                <NavLink to="/settings">
+                  <Avatar 
+                    src={user?.avatar} 
+                    fallback={user?.username || 'U'} 
+                    size="sm" 
+                    className="hover:ring-2 ring-primary/50 transition-all cursor-pointer"
+                  />
+                </NavLink>
+                <NavLink to="/chat">
+                  <Button className="text-sm rounded-full px-6 shadow-lg shadow-primary/20">Go to Chat</Button>
+                </NavLink>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login">
+                  <Button variant="ghost" className="text-sm">Sign In</Button>
+                </NavLink>
+                <NavLink to="/login">
+                  <Button className="text-sm rounded-full px-6 shadow-lg shadow-primary/20">Get Started</Button>
+                </NavLink>
+              </>
+            )}
           </div>
         </div>
       </nav>
@@ -84,9 +106,9 @@ export function Home() {
           transition={{ delay: 0.4 }}
           className="flex flex-col sm:flex-row gap-4 items-center"
         >
-          <NavLink to="/login">
+          <NavLink to={isAuthenticated ? "/chat" : "/login"}>
             <Button className="h-14 px-10 rounded-2xl text-lg gap-2 shadow-2xl shadow-primary/30 group">
-              Get Started for Free <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+              {isAuthenticated ? "Go to Chat" : "Get Started for Free"} <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
             </Button>
           </NavLink>
           <Button variant="outline" className="h-14 px-10 rounded-2xl text-lg gap-2">

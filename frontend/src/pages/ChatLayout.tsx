@@ -27,9 +27,7 @@ export function ChatLayout() {
   const loadConversations = async () => {
     try {
       const data = await chatService.getConversations();
-      // Initialize unread counts to 0 if not provided by backend
-      const normalized = data.map((c: Conversation) => ({ ...c, unreadCount: c.unreadCount || 0 }));
-      setConversations(normalized);
+      setConversations(data);
     } catch (err) {
       console.error('Failed to load conversations', err);
     }
@@ -37,12 +35,18 @@ export function ChatLayout() {
 
   // Clear unread count when switching chats
   useEffect(() => {
-    if (activeConversationId) {
-      setConversations(prev => prev.map(c => 
-        c._id === activeConversationId ? { ...c, unreadCount: 0 } : c
-      ));
+    if (activeConversationId && user?._id) {
+      setConversations(prev => prev.map(c => {
+        if (c._id === activeConversationId) {
+          return {
+            ...c,
+            unreadCounts: { ...(c.unreadCounts || {}), [user._id]: 0 }
+          };
+        }
+        return c;
+      }));
     }
-  }, [activeConversationId]);
+  }, [activeConversationId, user?._id]);
 
   useEffect(() => {
     if (!socket) return;
@@ -55,13 +59,20 @@ export function ChatLayout() {
         if (index !== -1) {
           const updated = [...prev];
           const target = updated[index];
+          const currentUserId = user?._id || '';
           
+          const newUnreadCounts = { ...(target.unreadCounts || {}) };
+          if (!isActive && currentUserId) {
+            newUnreadCounts[currentUserId] = (newUnreadCounts[currentUserId] || 0) + 1;
+          } else if (currentUserId) {
+            newUnreadCounts[currentUserId] = 0;
+          }
+
           updated[index] = {
             ...target,
             lastMessage: message,
             updatedAt: message.createdAt,
-            // Increment unread if not the current active chat
-            unreadCount: !isActive ? (target.unreadCount || 0) + 1 : 0
+            unreadCounts: newUnreadCounts
           };
           
           const conv = updated.splice(index, 1)[0];
@@ -184,7 +195,8 @@ export function ChatLayout() {
                 const displayName = (conv.isGroup ? conv.name : otherUser?.username) || 'Unknown User';
                 const isUserOnline = otherUser ? onlineUsers.has(otherUser._id) : false;
                 const isActive = activeConversationId === conv._id;
-                const hasUnread = (conv.unreadCount || 0) > 0;
+                const myUnreadCount = conv.unreadCounts?.[user?._id || ''] || 0;
+                const hasUnread = myUnreadCount > 0;
 
                 return (
                   <motion.div
@@ -239,7 +251,7 @@ export function ChatLayout() {
                                 animate={{ scale: 1, opacity: 1 }}
                                 className="bg-accent text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow-lg shadow-accent/20"
                               >
-                                {conv.unreadCount}
+                                {myUnreadCount}
                               </motion.span>
                             )}
                           </div>
